@@ -1,0 +1,105 @@
+Voici les **corps JSON** prêts à copier dans Postman (ou Insomnia, Thunder Client, etc.) pour chaque endpoint de votre contrôleur `/api/auth`.
+
+⚠️ Remplacez `{{url}}` par `http://localhost:9090` (ou laissez Postman le gérer via une variable d’environnement).
+
+--------------------------------------------------
+1. SIGN-UP
+--------------------------------------------------
+**POST** `{{url}}/api/auth/signup`
+
+**Body → raw → JSON :**
+```json
+{
+  "username": "johndoe",
+  "password": "123456",
+  "email": "john@example.com",
+  "firstName": "John",
+  "lastName": "Doe"
+}
+```
+
+--------------------------------------------------
+2. SIGN-IN
+--------------------------------------------------
+**POST** `{{url}}/api/auth/signin`
+
+**Body → raw → JSON :**
+```json
+{
+  "username": "johndoe",
+  "password": "123456"
+}
+```
+
+--------------------------------------------------
+3. VERIFY EMAIL
+--------------------------------------------------
+**POST** `{{url}}/api/auth/verify-email`
+
+**Body → raw → JSON :**
+```json
+{
+  "email": "john@example.com",
+  "code": "123456"
+}
+```
+
+--------------------------------------------------
+4. FORGOT PASSWORD
+--------------------------------------------------
+**POST** `{{url}}/api/auth/forgot-password`
+
+**Body → raw → JSON :**
+```json
+{
+  "email": "john@example.com"
+}
+```
+
+--------------------------------------------------
+5. RESET PASSWORD
+--------------------------------------------------
+**POST** `{{url}}/api/auth/reset-password`
+
+**Body → raw → JSON :**
+```json
+{
+  "email": "john@example.com",
+  "code": "654321",
+  "newPassword": "newPass123"
+} 
+```
+
+--------------------------------------------------
+6. LOGOUT
+--------------------------------------------------
+**POST** `{{url}}/api/auth/logout`
+
+**Headers :**
+```
+Authorization : Bearer <token_reçu_lors_du_signin>
+```
+
+**Body :** aucun (le token est dans le header).
+
+--------------------------------------------------
+Récap rapide Postman
+--------------------------------------------------
+1. Créez une collection « Auth-API ».  
+2. Ajoutez les 6 requêtes ci-dessus.  
+3. Dans `Tests` de **sign-in**, stockez le token :
+
+```javascript
+pm.test("Save token", () => {
+    const json = pm.response.json();
+    pm.environment.set("token", json.token);
+});
+```
+
+4. Dans **logout** (et toutes les routes protégées) :
+
+```
+Headers → Authorization : Bearer {{token}}
+```
+
+Vous pouvez maintenant enchaîner les appels sans tout retaper.

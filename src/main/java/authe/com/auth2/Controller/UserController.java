@@ -1,0 +1,59 @@
+package authe.com.auth2.Controller;
+
+// import com.example.authapi.entity.User;
+// import com.example.authapi.service.AuthService;
+// import com.example.authapi.service.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize; // Pour @PreAuthorize
+import org.springframework.web.bind.annotation.*;
+
+import authe.com.auth2.Entity.User;
+import authe.com.auth2.Service.AuthService;
+import authe.com.auth2.Service.UserService;
+
+import java.util.List;
+// import java.util.Map;
+
+@RestController
+@RequestMapping("/api/users")
+@CrossOrigin(origins = "*")
+public class UserController {
+
+    @Autowired
+    private UserService userService;
+
+    @Autowired
+    private AuthService authService;
+
+    // Get profil current (besoin auth)
+    @GetMapping("/profile")
+    @PreAuthorize("hasRole('USER')") // Seul user connecté
+    public ResponseEntity<User> getProfile() {
+        // Pour simplicité, assume ID from token (ajoute extract de JwtUtils)
+        return null; // Placeholder
+    }
+
+    // Update profil
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('USER') or hasRole('ADMIN')") // User ou admin
+    public ResponseEntity<User> updateProfile(@PathVariable Long id, @RequestBody User user) {
+        User updated = authService.changeProfile(id, user); // Via service
+        return ResponseEntity.ok(updated);
+    }
+
+    // Liste users (admin only)
+    @GetMapping
+    @PreAuthorize("hasRole('ADMIN')") // Seul admin
+    public ResponseEntity<List<User>> getAllUsers() {
+        return ResponseEntity.ok(userService.getAllUsers());
+    }
+
+    // Delete (admin)
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<String> deleteUser(@PathVariable Long id) {
+        userService.deleteUser(id);
+        return ResponseEntity.ok("Deleted");
+    }
+}

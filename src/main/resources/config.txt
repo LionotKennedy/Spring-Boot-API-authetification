@@ -1,0 +1,68 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- 
+
+# ```properties
+# Configuration PostgreSQL
+# URL de ta BDD locale
+spring.datasource.url=jdbc:postgresql://localhost:5432/authspring_boot_API_db  
+# Ton user PostgreSQL
+spring.datasource.username=postgres  
+# Ton mot de passe
+spring.datasource.password=lionot  
+# Driver pour PostgreSQL
+spring.datasource.driver-class-name=org.postgresql.Driver  
+
+# JPA/Hibernate pour auto-créer les tables
+# Crée/modifie les tables auto (attention en prod : use 'validate')
+spring.jpa.hibernate.ddl-auto=update  
+# Affiche les SQL en console pour debug
+spring.jpa.show-sql=true  
+# Dialecte pour PostgreSQL
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect  
+
+# JWT Secret (change en prod !)
+# Clé pour signer les tokens
+jwt.secret=monSecretSuperSecretPourJWT  
+# 24h en ms
+jwt.expiration=86400000  
+
+# Email (pour Gmail ; active "Less secure app access" ou app password)
+ # Serveur SMTP
+spring.mail.host=smtp.gmail.com 
+ # Port pour TLS
+spring.mail.port=587 
+ # Ton email
+spring.mail.username=tonemail@gmail.com 
+# App password Gmail
+spring.mail.password=tonapppassword 
+# Auth requise
+spring.mail.properties.mail.smtp.auth=true  
+# TLS
+spring.mail.properties.mail.smtp.starttls.enable=true  
+
+# Logging pour debug
+logging.level.org.springframework.security=DEBUG -->
