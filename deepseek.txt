@@ -1,6 +1,7 @@
 Salut bro ! Le problème est clair maintenant : **"Failed to authenticate since user account is disabled"**
 
-Ton utilisateur est créé mais **non activé** (`isEnabled = false`). Spring Security bloque la connexion parce que le compte n'est pas activé.
+Ton utilisateur est créé mais **non activé** (`isEnabled = false`). Spring Security bloque la connexion 
+parce que le compte n'est pas activé.
 
 ## Solutions :
 
@@ -85,7 +86,8 @@ SELECT username, email, is_enabled, verification_code FROM users WHERE username 
 
 ## Recommandation :
 
-Pour tester rapidement, je te conseille la **Solution 3** (activer automatiquement) ou la **Solution 1** (activer manuellement en BDD).
+Pour tester rapidement, je te conseille la **Solution 3** (activer automatiquement) ou la 
+**Solution 1** (activer manuellement en BDD).
 
 Après avoir activé le compte, réessaie la connexion :
 

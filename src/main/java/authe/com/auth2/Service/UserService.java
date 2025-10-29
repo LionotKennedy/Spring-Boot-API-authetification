@@ -124,6 +124,8 @@ public class UserService implements UserDetailsService { // Implémente pour Sec
             throw new RuntimeException("Email already exists");
         }
         user.setPassword(passwordEncoder.encodePassword(user.getPassword())); // Hash password
+        // MODIFIÉ : Active automatiquement pour le développement
+        // user.setEnabled(true); 
         user.setEnabled(false); // Désactivé jusqu'à vérif
         user.setRole(getDefaultRole()); // Rôle par défaut (MAINTENANT CORRECT : retourne Role)
         return userRepository.save(user); // Sauvegarde en BDD
