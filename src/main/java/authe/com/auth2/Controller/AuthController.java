@@ -28,17 +28,34 @@ public class AuthController {
 
     // Sign In POST /api/auth/signin
     // @PostMapping("/signin")
-    // public ResponseEntity<String> signin(@RequestBody LoginRequest loginRequest) { // DTO simple ci-dessous
-    //     String token = authService.signIn(loginRequest.getUsername(), loginRequest.getPassword());
-    //     return ResponseEntity.ok(token); // Retourne token
+    // public ResponseEntity<String> signin(@RequestBody LoginRequest loginRequest)
+    // { // DTO simple ci-dessous
+    // String token = authService.signIn(loginRequest.getUsername(),
+    // loginRequest.getPassword());
+    // return ResponseEntity.ok(token); // Retourne token
     // }
 
+    // @PostMapping("/signin")
+    // public ResponseEntity<?> signIn(@RequestBody LoginRequest req) {
+    // String token = authService.signIn(req.getUsername(), req.getPassword(),
+    // authenticationManager);
+    // return ResponseEntity.ok(Map.of("token", token));
+    // }
+
+    // MODIFIÉ : Supprime AuthenticationManager du paramètre
+    
     @PostMapping("/signin")
-    public ResponseEntity<?> signIn(@RequestBody LoginRequest req) {
-        String token = authService.signIn(req.getUsername(), req.getPassword(),
-                                        authenticationManager);
-        return ResponseEntity.ok(Map.of("token", token));
+    public ResponseEntity<?> signIn(@RequestBody LoginRequest loginRequest) { // Assume LoginRequest avec
+                                                                              // username/password
+        try {
+            String token = authService.signIn(loginRequest.getUsername(), loginRequest.getPassword()); // <-- Pas de
+                                                                                                       // manager
+            return ResponseEntity.ok(Map.of("token", token));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
+
     // Verify Email POST /api/auth/verify-email
     @PostMapping("/verify-email")
     public ResponseEntity<String> verifyEmail(@RequestBody VerifyRequest request) {

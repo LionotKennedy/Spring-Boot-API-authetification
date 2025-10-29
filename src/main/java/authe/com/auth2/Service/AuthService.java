@@ -169,6 +169,9 @@ public class AuthService {
     // private AuthenticationManager authenticationManager; // Géré par SecurityConfig
 
     @Autowired
+    private AuthenticationManager authenticationManager; // <-- AJOUTÉ
+
+    @Autowired
     private JwtUtils jwtUtils;
 
     @Autowired
@@ -188,12 +191,30 @@ public class AuthService {
     private UserService userService;
 
 
-    public String signIn(String username, String password, AuthenticationManager manager) {
-    Authentication auth = manager.authenticate(
-            new UsernamePasswordAuthenticationToken(username, password));
-    UserDetails userDetails = (UserDetails) auth.getPrincipal();
-    return jwtUtils.generateToken(userDetails);
-}
+//     public String signIn(String username, String password, AuthenticationManager manager) {
+//     Authentication auth = manager.authenticate(
+//             new UsernamePasswordAuthenticationToken(username, password));
+//     UserDetails userDetails = (UserDetails) auth.getPrincipal();
+//     return jwtUtils.generateToken(userDetails);
+// }
+
+// MODIFIÉ : Supprime le paramètre manager
+    // public String signIn(String username, String password) {
+    //     Authentication auth = authenticationManager.authenticate(
+    //             new UsernamePasswordAuthenticationToken(username, password));
+    //     UserDetails userDetails = (UserDetails) auth.getPrincipal();
+    //     return jwtUtils.generateToken(userDetails);
+    // }
+
+
+
+    // Modifie signIn : SUPPRIME le param "manager", utilise le field
+    public String signIn(String username, String password) {  // <-- Plus de "AuthenticationManager manager"
+        Authentication auth = authenticationManager.authenticate(  // <-- Utilise le field injecté
+                new UsernamePasswordAuthenticationToken(username, password));
+        UserDetails userDetails = (UserDetails) auth.getPrincipal();
+        return jwtUtils.generateToken(userDetails);
+    }
 
     // Sign Up : Délégué à UserService + envoi code vérif
     public User signUp(User user) {

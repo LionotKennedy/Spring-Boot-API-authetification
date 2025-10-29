@@ -1,0 +1,52 @@
+Yo bro, super, l'app démarre nickel maintenant (plus de cycle de dépendance, Tomcat up sur 9090) ! Le problème lors du signin n'est plus une erreur fatale : c'est juste que l'auth **échoue parce que le compte est désactivé** (voir le log DEBUG : "Failed to authenticate since user account is disabled"). C'est **normal et voulu** d'après ton code – on va fixer ça vite.
+
+### Pourquoi ça arrive ?
+- Dans `User` entity : `private boolean isEnabled = false;` (défaut : inactif).
+- Dans `UserService.createUser()` : `user.setEnabled(false);` (désactivé jusqu'à vérif email).
+- Spring Security check `isEnabled()` dans `UserDetails` → Si false, `DaoAuthenticationProvider` refuse l'auth (même si username/password OK).
+- Résultat : Hibernate trouve bien "Lionot" (queries OK), charge le rôle, mais boom sur disabled → Exception catchée dans `AuthController.signIn()` → Response 400 avec `{"error": "User account is disabled"}` (ou similaire, check ta réponse HTTP).
+
+T'as créé le user via signup avant, mais sans vérifier l'email, donc il reste inactif.
+
+### Solution 1 : Vérifie l'email (la bonne façon, pour prod)
+1. **Fais un signup** si pas déjà fait (POST `/api/auth/signup` avec ton JSON full : username, password, email, firstName, lastName).
+   - Ça crée le user (isEnabled=false), génère un code vérif, et appelle `EmailUtils.sendVerificationCode()` (assume que c'est configuré ; si pas, check les logs pour l'email envoyé ou mock-le).
+2. **Récupère le code** : Regarde ton email (razafimandimbylionotkennedy@gmail.com) pour le code (ex: "ABC123").
+3. **Active le compte** : POST `/api/auth/verify-email` avec :
+   ```json
+   {
+     "email": "razafimandimbylionotkennedy@gmail.com",
+     "code": "TON_CODE_ICI"
+   }
+   ```
+   - Ça set `isEnabled=true` et clear le code.
+4. **Maintenant signin** : POST `/api/auth/signin` avec `{"username": "Lionot", "password": "123456789"}` → Token JWT en retour !
+
+Si `EmailUtils` n'envoie pas vraiment (config SMTP manquante ?), check les logs pour le code généré, ou ajoute un print dans `CodeGeneratorUtils.generateVerificationCode()` pour le voir en console.
+
+### Solution 2 : Test rapide (désactive la vérif pour dev)
+Pour skipper la vérif et tester direct :
+- Dans `UserService.createUser()` : Change temporairement `user.setEnabled(false);` en `user.setEnabled(true);`.
+- Ou manuellement en BDD (via pgAdmin/psql) : `UPDATE users SET is_enabled = true WHERE username = 'Lionot';`.
+- Redémarre l'app, refais signin → Ça devrait marcher (token retourné).
+
+### Bonus : Améliore la gestion d'erreurs
+Dans `AuthController.signIn()`, le catch est générique – pour plus de précision, gère les exceptions Security spécifiques :
+```java
+@PostMapping("/signin")
+public ResponseEntity<?> signIn(@RequestBody LoginRequest loginRequest) {
+    try {
+        String token = authService.signIn(loginRequest.getUsername(), loginRequest.getPassword());
+        return ResponseEntity.ok(Map.of("token", token));
+    } catch (org.springframework.security.authentication.DisabledException e) {
+        return ResponseEntity.status(403).body(Map.of("error", "Account disabled. Please verify your email."));
+    } catch (org.springframework.security.authentication.BadCredentialsException e) {
+        return ResponseEntity.status(401).body(Map.of("error", "Invalid credentials"));
+    } catch (Exception e) {
+        return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+    }
+}
+```
+- Importe les exceptions : `import org.springframework.security.authentication.*;`.
+
+Après vérif, signin devrait te donner un token clean. Si t'as pas d'email reçu ou une autre erreur (genre "Invalid code"), envoie les logs full de la réponse HTTP ou du verify endpoint. On est bons, teste et dis-moi ! 🔥
