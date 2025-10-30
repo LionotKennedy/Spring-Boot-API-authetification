@@ -241,4 +241,9 @@ public class UserService implements UserDetailsService { // Implémente pour Sec
         return userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found with email: " + email));
     }
+
+    // Vérifier si un utilisateur existe par ID
+    public boolean userExists(Long userId) {
+        return userRepository.existsById(userId);
+    }
 }

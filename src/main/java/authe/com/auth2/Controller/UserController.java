@@ -98,4 +98,12 @@ public class UserController {
         return ResponseEntity.ok(updated);
     }
 
+    // Récupérer un utilisateur par ID (Admin seulement)
+    @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<User> getUserById(@PathVariable Long id) {
+        User user = userService.getUserById(id);
+        return ResponseEntity.ok(user);
+    }
+
 }
