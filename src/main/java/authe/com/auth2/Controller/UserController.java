@@ -82,4 +82,20 @@ public class UserController {
         return ResponseEntity.ok(updated);
     }
 
+    // Récupérer un utilisateur par email (Admin seulement)
+    @GetMapping("/email/{email}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<User> getUserByEmail(@PathVariable String email) {
+        User user = userService.getUserByEmail(email);
+        return ResponseEntity.ok(user);
+    }
+
+    // Mettre à jour complètement un utilisateur (Admin seulement)
+    @PutMapping("/{id}/admin")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<User> updateUserAsAdmin(@PathVariable Long id, @RequestBody User userUpdates) {
+        User updated = userService.updateUser(id, userUpdates);
+        return ResponseEntity.ok(updated);
+    }
+
 }

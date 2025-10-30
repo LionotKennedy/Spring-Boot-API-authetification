@@ -235,4 +235,10 @@ public class UserService implements UserDetailsService { // Implémente pour Sec
         // S'assurer que le rôle USER existe
         getDefaultRole();
     }
+
+    // Rechercher un utilisateur par email
+    public User getUserByEmail(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found with email: " + email));
+    }
 }
