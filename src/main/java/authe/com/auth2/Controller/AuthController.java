@@ -4,7 +4,7 @@ import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity; // Pour HTTP responses
-import org.springframework.security.authentication.AuthenticationManager;
+// import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.web.bind.annotation.*; // Annotations REST
 
 import authe.com.auth2.Entity.User;
@@ -17,7 +17,7 @@ public class AuthController {
 
     @Autowired // Injecte service
     private AuthService authService;
-    private final AuthenticationManager authenticationManager = null;
+    // private final AuthenticationManager authenticationManager = null;
 
     // Sign Up POST /api/auth/signup
     @PostMapping("/signup")
@@ -26,24 +26,6 @@ public class AuthController {
         return ResponseEntity.ok(created); // 200 OK + JSON user (sans pass !)
     }
 
-    // Sign In POST /api/auth/signin
-    // @PostMapping("/signin")
-    // public ResponseEntity<String> signin(@RequestBody LoginRequest loginRequest)
-    // { // DTO simple ci-dessous
-    // String token = authService.signIn(loginRequest.getUsername(),
-    // loginRequest.getPassword());
-    // return ResponseEntity.ok(token); // Retourne token
-    // }
-
-    // @PostMapping("/signin")
-    // public ResponseEntity<?> signIn(@RequestBody LoginRequest req) {
-    // String token = authService.signIn(req.getUsername(), req.getPassword(),
-    // authenticationManager);
-    // return ResponseEntity.ok(Map.of("token", token));
-    // }
-
-    // MODIFIÉ : Supprime AuthenticationManager du paramètre
-    
     @PostMapping("/signin")
     public ResponseEntity<?> signIn(@RequestBody LoginRequest loginRequest) { // Assume LoginRequest avec
                                                                               // username/password

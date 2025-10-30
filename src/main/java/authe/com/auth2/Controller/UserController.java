@@ -1,8 +1,5 @@
 package authe.com.auth2.Controller;
 
-// import com.example.authapi.entity.User;
-// import com.example.authapi.service.AuthService;
-// import com.example.authapi.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize; // Pour @PreAuthorize

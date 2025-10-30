@@ -1,83 +1,3 @@
-// package authe.com.auth2.Service;
-
-// import org.springframework.beans.factory.annotation.Autowired;  // Autowired
-// import org.springframework.security.core.userdetails.UserDetails;  // UserDetails
-// import org.springframework.security.core.userdetails.UserDetailsService;  // Service pour load user
-// import org.springframework.security.core.userdetails.UsernameNotFoundException;  // Exception
-// import org.springframework.stereotype.Service;  // Service layer
-
-// import authe.com.auth2.Entity.User;
-// import authe.com.auth2.Repository.UserRepository;
-// import authe.com.auth2.Utils.PasswordEncoderUtils;
-
-// import java.util.List;  // Liste
-
-// @Service  // Marque comme service Spring
-// public class UserService implements UserDetailsService {  // Implémente pour Security (loadUserByUsername)
-
-//     @Autowired  // Injecte repo
-//     private UserRepository userRepository;
-
-//     @Autowired  // Injecte encoder
-//     private PasswordEncoderUtils passwordEncoder;
-
-//     // Load user par username (appelé par Security)
-//     @Override
-//     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-//         User user = userRepository.findByUsername(username)  // Trouve user
-//                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));  // Throw si pas trouvé
-//         return user;  // Retourne user (qui implémente UserDetails)
-//     }
-
-//     // Crée un user (sign up)
-//     public User createUser(User user) {
-//         if (userRepository.existsByUsername(user.getUsername())) {  // Check si username existe
-//             throw new RuntimeException("Username already exists");  // Erreur
-//         }
-//         if (userRepository.existsByEmail(user.getEmail())) {  // Check email
-//             throw new RuntimeException("Email already exists");
-//         }
-//         user.setPassword(passwordEncoder.encodePassword(user.getPassword()));  // Hash password
-//         user.setEnabled(false);  // Désactivé jusqu'à vérif
-//         user.setRole(getDefaultRole());  // Rôle par défaut (on définit plus bas)
-//         return userRepository.save(user);  // Sauvegarde en BDD
-//     }
-
-//     // Rôle par défaut (USER) - simplifié, utilise RoleService en prod
-//     private User getDefaultRole() {  // À implémenter avec RoleRepo
-//         // TODO: Inject RoleRepo et findByName("USER")
-//         return null;  // Placeholder ; ajoute RoleRepo pour vrai
-//     }
-
-//     // Liste tous users (pour admin)
-//     public List<User> getAllUsers() {
-//         return userRepository.findAll();  // Query auto
-//     }
-
-//     // Trouve par ID
-//     public User getUserById(Long id) {
-//         return userRepository.findById(id)  // Optional
-//                 .orElseThrow(() -> new RuntimeException("User not found"));  // Throw si null
-//     }
-
-//     // Met à jour profil
-//     public User updateUser(Long id, User updatedUser) {
-//         User existing = getUserById(id);  // Trouve existant
-//         existing.setFirstName(updatedUser.getFirstName());  // Update champs
-//         existing.setLastName(updatedUser.getLastName());
-//         existing.setEmail(updatedUser.getEmail());  // Vérifie unique si change
-//         if (updatedUser.getPassword() != null && !updatedUser.getPassword().isEmpty()) {
-//             existing.setPassword(passwordEncoder.encodePassword(updatedUser.getPassword()));
-//         }
-//         return userRepository.save(existing);  // Sauvegarde
-//     }
-
-//     // Supprime user
-//     public void deleteUser(Long id) {
-//         userRepository.deleteById(id);  // Delete auto
-//     }
-// }
-
 package authe.com.auth2.Service;
 
 import org.springframework.beans.factory.annotation.Autowired; // Autowired
@@ -86,9 +6,9 @@ import org.springframework.security.core.userdetails.UserDetailsService; // Serv
 import org.springframework.security.core.userdetails.UsernameNotFoundException; // Exception
 import org.springframework.stereotype.Service; // Service layer
 
-import authe.com.auth2.Entity.Role; // <-- AJOUTÉ : Import pour Role
+import authe.com.auth2.Entity.Role;
 import authe.com.auth2.Entity.User;
-import authe.com.auth2.Repository.RoleRepository; // <-- AJOUTÉ : Import pour RoleRepo
+import authe.com.auth2.Repository.RoleRepository;
 import authe.com.auth2.Repository.UserRepository;
 import authe.com.auth2.Utils.PasswordEncoderUtils;
 import jakarta.annotation.PostConstruct;
@@ -104,7 +24,6 @@ public class UserService implements UserDetailsService { // Implémente pour Sec
     @Autowired // Injecte encoder
     private PasswordEncoderUtils passwordEncoder;
 
-    // <-- AJOUTÉ : Injecte RoleRepository pour fetch rôles
     @Autowired
     private RoleRepository roleRepository;
 
@@ -125,21 +44,12 @@ public class UserService implements UserDetailsService { // Implémente pour Sec
             throw new RuntimeException("Email already exists");
         }
         user.setPassword(passwordEncoder.encodePassword(user.getPassword())); // Hash password
-        // MODIFIÉ : Active automatiquement pour le développement
         // user.setEnabled(true);
         user.setEnabled(false); // Désactivé jusqu'à vérif
         user.setRole(getDefaultRole()); // Rôle par défaut (MAINTENANT CORRECT : retourne Role)
         return userRepository.save(user); // Sauvegarde en BDD
     }
 
-    // Rôle par défaut (USER) - CORRIGÉ : Retourne Role, fetch via repo
-    // private Role getDefaultRole() {
-    // return roleRepository.findByName("USERS") // Cherche rôle "USER"
-    // .orElseThrow(() -> new RuntimeException("Default role 'USER' not found.
-    // Insert it in DB.")); // Throw si pas trouvé
-    // // En prod : Si pas trouvé, tu peux le créer auto : Role defaultRole = new
-    // Role(); defaultRole.setName("USER"); return roleRepository.save(defaultRole);
-    // }
     private Role getDefaultRole() {
         return roleRepository.findByName("USER")
                 .orElseGet(() -> {
@@ -160,22 +70,6 @@ public class UserService implements UserDetailsService { // Implémente pour Sec
         return userRepository.findById(id) // Optional
                 .orElseThrow(() -> new RuntimeException("User not found")); // Throw si null
     }
-
-    // Met à jour profil
-    // public User updateUser(Long id, User updatedUser) {
-    // User existing = getUserById(id); // Trouve existant
-    // existing.setFirstName(updatedUser.getFirstName()); // Update champs
-    // existing.setLastName(updatedUser.getLastName());
-    // existing.setEmail(updatedUser.getEmail()); // Vérifie unique si change (TODO:
-    // Ajoute check existsByEmail si
-    // // email change)
-    // if (updatedUser.getPassword() != null &&
-    // !updatedUser.getPassword().isEmpty()) {
-    // existing.setPassword(passwordEncoder.encodePassword(updatedUser.getPassword()));
-    // }
-    // // Note : Ne change pas le rôle ici (admin only si besoin)
-    // return userRepository.save(existing); // Sauvegarde
-    // }
 
     public User updateUser(Long id, User updatedUser) {
         User existing = getUserById(id);

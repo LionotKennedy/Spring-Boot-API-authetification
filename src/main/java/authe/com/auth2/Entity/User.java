@@ -10,7 +10,6 @@ import org.springframework.security.core.userdetails.UserDetails; // Interface U
 
 import java.util.Collection; // Pour liste
 import java.util.List; // Liste
-// import java.util.stream.Collectors; // Stream pour map
 
 @Entity
 @Table(name = "users")
