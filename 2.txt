@@ -1,0 +1,112 @@
+### Ajout de la fonctionnalité de modification des comptes utilisateurs (Admin only)
+
+Bonjour ! J'ai bien compris ta demande : tu veux ajouter des endpoints pour que **seul l'admin** 
+puisse activer/désactiver un compte utilisateur (`isEnabled`) et modifier son rôle (`role`). 
+Je vais m'appuyer sur ton code existant (User entity, UserService, UserController, etc.) 
+pour proposer des modifications minimales et cohérentes. 
+
+Les changements clés :
+- **Dans UserService** : Ajout de deux méthodes simples : `enableUser(Long id, boolean enabled)` pour activer/désactiver, 
+et `updateUserRole(Long id, String roleName)` pour changer le rôle (en cherchant le rôle par nom via RoleRepository).
+- **Dans UserController** : Ajout de deux endpoints PUT sécurisés avec `@PreAuthorize("hasRole('ADMIN')")`.
+- **Sécurité** : Les endpoints sont protégés par Spring Security (rôle ADMIN requis). 
+Assure-toi que ton JWT inclut les rôles (ce qui est déjà le cas via `getAuthorities()` dans User).
+- **Rôles** : Je suppose que tu as déjà inséré des rôles en BDD (ex: "USER", "ADMIN"). 
+Si non, ajoute-les manuellement via un script SQL ou un DataInitializer.
+
+Je te donne le code modifié/ajouté ci-dessous. Copie-colle-le directement dans tes fichiers. 
+À la fin, je te fournis des URLs pour tester avec Postman ou curl.
+
+#### 1. Modifications dans `UserService` (fichier : `authe.com.auth2.Service.UserService`)
+Ajoute ces deux méthodes à la fin de la classe `UserService`. Elles réutilisent `getUserById()` et `roleRepository`.
+
+```java
+// ... (code existant inchangé)
+
+// Nouvelle méthode : Activer/Désactiver un utilisateur
+public void enableUser(Long id, boolean enabled) {
+    User user = getUserById(id); // Récupère l'utilisateur existant
+    user.setEnabled(enabled); // Met à jour le flag
+    userRepository.save(user); // Sauvegarde en BDD
+}
+
+// Nouvelle méthode : Changer le rôle d'un utilisateur
+public void updateUserRole(Long id, String roleName) {
+    User user = getUserById(id); // Récupère l'utilisateur
+    Role newRole = roleRepository.findByName(roleName)
+            .orElseThrow(() -> new RuntimeException("Rôle '" + roleName + "' non trouvé en BDD. Vérifiez la table 'roles'."));
+    user.setRole(newRole); // Assigne le nouveau rôle
+    userRepository.save(user); // Sauvegarde
+}
+
+// ... (reste du code inchangé)
+```
+
+#### 2. Ajouts dans `UserController` (fichier : `authe.com.auth2.Controller.UserController`)
+Ajoute ces deux endpoints à la fin de la classe `UserController`. 
+Ils utilisent les méthodes du service et retournent une réponse simple.
+
+```java
+// ... (imports existants inchangés)
+import org.springframework.http.HttpStatus; // Ajoute cet import pour HttpStatus
+
+// ... (code existant inchangé)
+
+// Nouvel endpoint : Activer/Désactiver un utilisateur (Admin only)
+@PutMapping("/{id}/enable")
+@PreAuthorize("hasRole('ADMIN')")
+public ResponseEntity<String> enableUser(@PathVariable Long id, @RequestBody Map<String, Boolean> request) {
+    boolean enabled = request.get("enabled"); // Extrait le booléen du body JSON
+    userService.enableUser(id, enabled);
+    String message = enabled ? "Compte activé" : "Compte désactivé";
+    return ResponseEntity.ok(message);
+}
+
+// Nouvel endpoint : Changer le rôle d'un utilisateur (Admin only)
+@PutMapping("/{id}/role")
+@PreAuthorize("hasRole('ADMIN')")
+public ResponseEntity<String> updateUserRole(@PathVariable Long id, @RequestBody Map<String, String> request) {
+    String roleName = request.get("roleName"); // Extrait le nom du rôle du body JSON (ex: "ADMIN")
+    userService.updateUserRole(id, roleName);
+    return ResponseEntity.ok("Rôle mis à jour : " + roleName);
+}
+
+// ... (reste du code inchangé)
+```
+
+**Notes sur les endpoints** :
+- Body JSON simple : Pour `/enable`, utilise `{"enabled": true}` ou `{"enabled": false}`.
+- Pour `/role`, utilise `{"roleName": "ADMIN"}` (le nom doit exister en BDD).
+- Erreurs : Si l'ID n'existe pas ou rôle introuvable, une exception RuntimeException sera levée (tu peux l'améliorer 
+avec `@ExceptionHandler` plus tard pour des réponses JSON propres).
+
+#### 3. Vérifications rapides avant de tester
+- **BDD** : Assure-toi d'avoir des rôles en table `roles` (ex: INSERT INTO roles (name) VALUES ('USER'), ('ADMIN');).
+- **Sécurité** : Dans ton `SecurityConfig`, `@EnableMethodSecurity` est déjà activé, donc `@PreAuthorize` marche. 
+Teste avec un token admin (génère un user ADMIN via signup et modifie son rôle manuellement en BDD pour le premier test).
+- **Dépendances** : Pas de nouveaux imports majeurs ; tout est déjà là (Map pour RequestBody simple).
+- **Recompile et relance** : `mvn clean spring-boot:run` ou via IDE.
+
+#### 4. URLs pour tester l'API (avec Postman ou curl)
+Utilise ces URLs sur ton serveur local (ex: http://localhost:8080). 
+**Toujours inclure un header `Authorization: Bearer <TON_TOKEN_ADMIN>`** (obtiens-le via `/api/auth/signin` avec un compte admin).
+
+| Action | Méthode | URL | Body JSON (exemple) | Description | Réponse attendue (200 OK) |
+|--------|---------|-----|---------------------|-------------|---------------------------|
+| Activer un compte | PUT | `/api/users/{id}/enable` (ex: /api/users/1/enable) | `{"enabled": true}` | Active le compte (isEnabled = true) | "Compte activé" |
+| Désactiver un compte | PUT | `/api/users/{id}/enable` (ex: /api/users/1/enable) | `{"enabled": false}` | Désactive le compte (isEnabled = false) | "Compte désactivé" |
+| Changer rôle en ADMIN | PUT | `/api/users/{id}/role` (ex: /api/users/1/role) | `{"roleName": "ADMIN"}` | Change le rôle | "Rôle mis à jour : ADMIN" |
+| Changer rôle en USER | PUT | `/api/users/{id}/role` (ex: /api/users/1/role) | `{"roleName": "USER"}` | Change le rôle | "Rôle mis à jour : USER" |
+
+**Exemple curl pour activer (remplace {id}, {token})** :
+```
+curl -X PUT http://localhost:8080/api/users/1/enable \
+  -H "Authorization: Bearer {TON_TOKEN_ADMIN}" \
+  -H "Content-Type: application/json" \
+  -d '{"enabled": true}'
+```
+
+**Si erreur 403 (Forbidden)** : Vérifie que ton token a bien le rôle "ROLE_ADMIN" (via JWT decode sur jwt.io).
+
+Si tu rencontres des bugs ou veux étendre (ex: multi-rôles, validation plus stricte), dis-moi ! 
+Ça devrait marcher direct avec ton code actuel. 😊

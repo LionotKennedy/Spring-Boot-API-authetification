@@ -14,6 +14,7 @@ import authe.com.auth2.Service.UserService;
 
 import java.util.List;
 // import java.util.Map;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/users")
@@ -56,4 +57,17 @@ public class UserController {
         userService.deleteUser(id);
         return ResponseEntity.ok("Deleted");
     }
+
+    // Activer/désactiver un compte utilisateur (Admin seulement)
+    @PutMapping("/{id}/status")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<User> toggleUserStatus(@PathVariable Long id, @RequestBody Map<String, Boolean> request) {
+        Boolean enabled = request.get("enabled");
+        if (enabled == null) {
+            throw new RuntimeException("Le champ 'enabled' est requis");
+        }
+        User updated = userService.toggleUserStatus(id, enabled);
+        return ResponseEntity.ok(updated);
+    }
+
 }

@@ -125,7 +125,7 @@ public class UserService implements UserDetailsService { // Implémente pour Sec
         }
         user.setPassword(passwordEncoder.encodePassword(user.getPassword())); // Hash password
         // MODIFIÉ : Active automatiquement pour le développement
-        // user.setEnabled(true); 
+        // user.setEnabled(true);
         user.setEnabled(false); // Désactivé jusqu'à vérif
         user.setRole(getDefaultRole()); // Rôle par défaut (MAINTENANT CORRECT : retourne Role)
         return userRepository.save(user); // Sauvegarde en BDD
@@ -161,21 +161,52 @@ public class UserService implements UserDetailsService { // Implémente pour Sec
     }
 
     // Met à jour profil
+    // public User updateUser(Long id, User updatedUser) {
+    //     User existing = getUserById(id); // Trouve existant
+    //     existing.setFirstName(updatedUser.getFirstName()); // Update champs
+    //     existing.setLastName(updatedUser.getLastName());
+    //     existing.setEmail(updatedUser.getEmail()); // Vérifie unique si change (TODO: Ajoute check existsByEmail si
+    //                                                // email change)
+    //     if (updatedUser.getPassword() != null && !updatedUser.getPassword().isEmpty()) {
+    //         existing.setPassword(passwordEncoder.encodePassword(updatedUser.getPassword()));
+    //     }
+    //     // Note : Ne change pas le rôle ici (admin only si besoin)
+    //     return userRepository.save(existing); // Sauvegarde
+    // }
+
     public User updateUser(Long id, User updatedUser) {
-        User existing = getUserById(id); // Trouve existant
-        existing.setFirstName(updatedUser.getFirstName()); // Update champs
-        existing.setLastName(updatedUser.getLastName());
-        existing.setEmail(updatedUser.getEmail()); // Vérifie unique si change (TODO: Ajoute check existsByEmail si
-                                                   // email change)
-        if (updatedUser.getPassword() != null && !updatedUser.getPassword().isEmpty()) {
-            existing.setPassword(passwordEncoder.encodePassword(updatedUser.getPassword()));
-        }
-        // Note : Ne change pas le rôle ici (admin only si besoin)
-        return userRepository.save(existing); // Sauvegarde
+    User existing = getUserById(id);
+    
+    // Mettre à jour seulement les champs non-nulls
+    if (updatedUser.getFirstName() != null) {
+        existing.setFirstName(updatedUser.getFirstName());
     }
+    if (updatedUser.getLastName() != null) {
+        existing.setLastName(updatedUser.getLastName());
+    }
+    if (updatedUser.getEmail() != null && !updatedUser.getEmail().equals(existing.getEmail())) {
+        // Vérifier si le nouvel email n'existe pas déjà
+        if (userRepository.existsByEmail(updatedUser.getEmail())) {
+            throw new RuntimeException("Email already exists");
+        }
+        existing.setEmail(updatedUser.getEmail());
+    }
+    if (updatedUser.getPassword() != null && !updatedUser.getPassword().isEmpty()) {
+        existing.setPassword(passwordEncoder.encodePassword(updatedUser.getPassword()));
+    }
+    
+    return userRepository.save(existing);
+}
 
     // Supprime user
     public void deleteUser(Long id) {
         userRepository.deleteById(id); // Delete auto
+    }
+
+    // Activer/désactiver un compte utilisateur
+    public User toggleUserStatus(Long userId, boolean enabled) {
+        User user = getUserById(userId);
+        user.setEnabled(enabled);
+        return userRepository.save(user);
     }
 }
