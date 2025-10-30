@@ -70,4 +70,16 @@ public class UserController {
         return ResponseEntity.ok(updated);
     }
 
+    // Modifier le rôle d'un utilisateur (Admin seulement)
+    @PutMapping("/{id}/role")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<User> updateUserRole(@PathVariable Long id, @RequestBody Map<String, String> request) {
+        String role = request.get("role");
+        if (role == null) {
+            throw new RuntimeException("Le champ 'role' est requis");
+        }
+        User updated = userService.updateUserRole(id, role);
+        return ResponseEntity.ok(updated);
+    }
+
 }

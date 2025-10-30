@@ -91,6 +91,7 @@ import authe.com.auth2.Entity.User;
 import authe.com.auth2.Repository.RoleRepository; // <-- AJOUTÉ : Import pour RoleRepo
 import authe.com.auth2.Repository.UserRepository;
 import authe.com.auth2.Utils.PasswordEncoderUtils;
+import jakarta.annotation.PostConstruct;
 
 import java.util.List; // Liste
 
@@ -162,41 +163,43 @@ public class UserService implements UserDetailsService { // Implémente pour Sec
 
     // Met à jour profil
     // public User updateUser(Long id, User updatedUser) {
-    //     User existing = getUserById(id); // Trouve existant
-    //     existing.setFirstName(updatedUser.getFirstName()); // Update champs
-    //     existing.setLastName(updatedUser.getLastName());
-    //     existing.setEmail(updatedUser.getEmail()); // Vérifie unique si change (TODO: Ajoute check existsByEmail si
-    //                                                // email change)
-    //     if (updatedUser.getPassword() != null && !updatedUser.getPassword().isEmpty()) {
-    //         existing.setPassword(passwordEncoder.encodePassword(updatedUser.getPassword()));
-    //     }
-    //     // Note : Ne change pas le rôle ici (admin only si besoin)
-    //     return userRepository.save(existing); // Sauvegarde
+    // User existing = getUserById(id); // Trouve existant
+    // existing.setFirstName(updatedUser.getFirstName()); // Update champs
+    // existing.setLastName(updatedUser.getLastName());
+    // existing.setEmail(updatedUser.getEmail()); // Vérifie unique si change (TODO:
+    // Ajoute check existsByEmail si
+    // // email change)
+    // if (updatedUser.getPassword() != null &&
+    // !updatedUser.getPassword().isEmpty()) {
+    // existing.setPassword(passwordEncoder.encodePassword(updatedUser.getPassword()));
+    // }
+    // // Note : Ne change pas le rôle ici (admin only si besoin)
+    // return userRepository.save(existing); // Sauvegarde
     // }
 
     public User updateUser(Long id, User updatedUser) {
-    User existing = getUserById(id);
-    
-    // Mettre à jour seulement les champs non-nulls
-    if (updatedUser.getFirstName() != null) {
-        existing.setFirstName(updatedUser.getFirstName());
-    }
-    if (updatedUser.getLastName() != null) {
-        existing.setLastName(updatedUser.getLastName());
-    }
-    if (updatedUser.getEmail() != null && !updatedUser.getEmail().equals(existing.getEmail())) {
-        // Vérifier si le nouvel email n'existe pas déjà
-        if (userRepository.existsByEmail(updatedUser.getEmail())) {
-            throw new RuntimeException("Email already exists");
+        User existing = getUserById(id);
+
+        // Mettre à jour seulement les champs non-nulls
+        if (updatedUser.getFirstName() != null) {
+            existing.setFirstName(updatedUser.getFirstName());
         }
-        existing.setEmail(updatedUser.getEmail());
+        if (updatedUser.getLastName() != null) {
+            existing.setLastName(updatedUser.getLastName());
+        }
+        if (updatedUser.getEmail() != null && !updatedUser.getEmail().equals(existing.getEmail())) {
+            // Vérifier si le nouvel email n'existe pas déjà
+            if (userRepository.existsByEmail(updatedUser.getEmail())) {
+                throw new RuntimeException("Email already exists");
+            }
+            existing.setEmail(updatedUser.getEmail());
+        }
+        if (updatedUser.getPassword() != null && !updatedUser.getPassword().isEmpty()) {
+            existing.setPassword(passwordEncoder.encodePassword(updatedUser.getPassword()));
+        }
+
+        return userRepository.save(existing);
     }
-    if (updatedUser.getPassword() != null && !updatedUser.getPassword().isEmpty()) {
-        existing.setPassword(passwordEncoder.encodePassword(updatedUser.getPassword()));
-    }
-    
-    return userRepository.save(existing);
-}
 
     // Supprime user
     public void deleteUser(Long id) {
@@ -208,5 +211,28 @@ public class UserService implements UserDetailsService { // Implémente pour Sec
         User user = getUserById(userId);
         user.setEnabled(enabled);
         return userRepository.save(user);
+    }
+
+    // Modifier le rôle d'un utilisateur
+    public User updateUserRole(Long userId, String roleName) {
+        User user = getUserById(userId);
+        Role role = roleRepository.findByName(roleName)
+                .orElseThrow(() -> new RuntimeException("Role not found: " + roleName));
+        user.setRole(role);
+        return userRepository.save(user);
+    }
+
+    // Ajoutez cette méthode dans UserService.java
+    @PostConstruct
+    public void initRoles() {
+        // Créer le rôle ADMIN s'il n'existe pas
+        if (!roleRepository.findByName("ADMIN").isPresent()) {
+            Role adminRole = new Role();
+            adminRole.setName("ADMIN");
+            roleRepository.save(adminRole);
+        }
+
+        // S'assurer que le rôle USER existe
+        getDefaultRole();
     }
 }
